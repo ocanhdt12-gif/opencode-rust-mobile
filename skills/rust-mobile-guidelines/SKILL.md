@@ -87,7 +87,8 @@ dx bundle --platform ios           # ra .ipa (cần signing)
 ## 6. Native API (camera, GPS, storage…)
 
 - Ưu tiên crate cross-platform sẵn: `rfd` (file dialog), `keyring` (secure storage), `tokio`/`reqwest` (net).
-- API đặc thù chưa có crate → viết qua FFI: `jni` (Android) / `objc2` (iOS), bọc trong `core` sau một trait
+- API đặc thù chưa có crate → **ưu tiên Dioxus 0.7.x FFI codegen**: `dx` tự bundle source native (Kotlin/Java/Swift) + sinh interface Rust gắn kèm, viết native plugin (camera/GPS, platform API) gọn hơn nhiều so viết `jni`/`objc2` thủ công. Cũng hỗ trợ **bundle iOS widget / live-activity**. Khai native source trong cấu trúc project theo `Dioxus.toml`.
+- **Fallback** khi FFI codegen chưa phủ (edge case): viết tay qua `jni` (Android) / `objc2` (iOS), bọc trong `core` sau một trait
   để UI không phụ thuộc platform. Giữ `#[cfg(target_os = "...")]` ở một chỗ.
 - Permission (camera/location): khai trong `Dioxus.toml` / manifest tương ứng; kiểm tra runtime trước khi dùng.
 
@@ -103,6 +104,15 @@ dx bundle --platform ios           # ra .ipa (cần signing)
 - **Unit (core):** `#[cfg(test)] mod tests` — test logic/model/api-client (mock HTTP) không cần renderer.
 - **Integration:** `tests/*.rs` ở crate `core`.
 - Component logic: tách phần tính toán ra hàm pure để test; render test còn non trên mobile nên đừng phụ thuộc.
+- **Property-based test (`proptest`)** cho logic thuần trong `core/` (model, api-client parse, state machine): sinh input ngẫu nhiên bắt edge-case mà example test bỏ sót. Hợp invariant dạng "encode→decode == gốc".
+  ```rust
+  proptest! {
+      #[test]
+      fn roundtrip(x in any::<MyModel>()) {
+          prop_assert_eq!(decode(&encode(&x)), x);
+      }
+  }
+  ```
 - Chạy: `cargo test --workspace`.
 
 ## 9. Verify commands (đưa vào project-config)
