@@ -5,11 +5,11 @@ description: "Convention code Rust cho project con sinh từ opencode-rust-templ
 
 # Rust Guidelines — Convention cho project con (Rust)
 
-> 📱 Project **mobile** (Dioxus): xem thêm `skills/rust-mobile-guidelines/SKILL.md` cho UI/platform/build .apk/.ipa.
-
 Project sinh từ `opencode-rust-template` mặc định dùng Rust. Skill này giữ các quy ước để code Rust nhất quán, an toàn, dễ review. Áp dụng khi **viết/sửa** (Phase 4 Loop) và **review** (Phase 5).
 
 > Stack mặc định cho web: **Axum** (backend) + **Leptos** (frontend WASM). Tooling template: **shell-out git**, 1 binary `opencode-tools`.
+
+> 📱 Project **mobile** (Dioxus): xem thêm `skills/rust-mobile-guidelines/SKILL.md` cho UI/platform/build .apk/.ipa.
 
 ## 1. Layout
 
@@ -68,6 +68,16 @@ Project sinh từ `opencode-rust-template` mặc định dùng Rust. Skill này 
 - **Integration/golden test**: `tests/<ten>.rs` ở crate root — test qua public API, giống cách tool này test port (so output với kỳ vọng).
 - Test thuần (không I/O) ưu tiên: tách logic ra hàm pure để test không cần mạng/DB.
 - Chạy: `cargo test --workspace`. Thêm test cho mỗi bug fix trước khi sửa (RED→GREEN).
+- **Property-based test (`proptest`)** cho logic thuần trong `core/` (parser, state machine, serde round-trip): sinh input ngẫu nhiên để bắt edge-case mà example test bỏ sót. Hợp nhất với invariant dạng "encode rồi decode == giá trị gốc".
+  ```rust
+  proptest! {
+      #[test]
+      fn roundtrip(x in any::<MyInput>()) {
+          prop_assert_eq!(decode(&encode(&x)), x);
+      }
+  }
+  ```
+- **Snapshot test (`insta`)** bổ sung cho golden test: `cargo insta review` xem diff output trực quan, dễ duyệt hơn so string tay — hợp output CLI/serde. `insta::assert_snapshot!(output)` / `assert_yaml_snapshot!`; snapshot lưu `tests/snapshots/`, commit cùng code.
 
 ## 7. Verify commands (chuẩn, đưa vào project-config)
 

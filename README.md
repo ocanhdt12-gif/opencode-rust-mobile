@@ -282,7 +282,7 @@ Project sinh từ template này mặc định dùng Rust:
 
 ### CI/CD cho project con
 
-Khi dựng dự án, DevOps agent dùng [`.agent/devops-rust.md`](.agent/devops-rust.md) để sinh:
+Khi dựng dự án, DevOps agent dùng [`.agent/devops-mobile.md`](.agent/devops-mobile.md) để sinh:
 - workflow GitHub Actions Rust (check + security + monitoring gate),
 - Dockerfile multi-stage (distroless) hoặc binary + systemd cho VPS,
 - health check deploy + auto-rollback.
@@ -331,9 +331,10 @@ opencode-rust-mobile/
 │   # ── Tầng A (điều phối AI, copy nguyên từ template gốc) ──
 ├── AGENTS.md                      # router
 ├── opencode.jsonc
-├── .opencode/{agent,command}/     # 9 agent + 12 command
+├── .opencode/{agent,command}/     # 9 agent (builder · builder-strong · reviewer · design · graph · spec-init · spec-publisher · spec-validator · change-request) + 12 command
 ├── .agent/                        # workflow prompt-level (loop, brainstorm, graph, devops…)
 ├── skills/                        # skill (gồm rust-guidelines)
+├── tools/                         # agent-live.mjs + progress-write.mjs (helper Node ghi .context/*.json cho loop + dashboard)
 ├── spec/  ·  tasks/  ·  .devops/  ·  .claude/
 └── .context/
     ├── project-config.rust.md     # mẫu cấu hình Rust stack
