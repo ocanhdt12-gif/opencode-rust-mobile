@@ -18,6 +18,11 @@ permission:
     "npx aislop*": allow
     "cargo clippy*": allow
     "cargo fmt*": allow
+    "cargo nextest*": allow
+    "cargo check*": allow
+    "cargo build*": allow
+    "dx build*": allow
+    "dx check*": allow
     "ocr *": allow
     "npx blitzstrike*": allow
     "pnpm *typecheck*": allow

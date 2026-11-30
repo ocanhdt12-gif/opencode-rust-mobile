@@ -8,15 +8,16 @@
 
 ```yaml
 # ── Git ──
-default_branch: main
-integration_prefix: layer
+target_branch: <target_branch>   # branch đích commit/push (vd staging) — brainstorm hỏi user
+forbidden_branch: main
+auto_push_after_pass: false
 
 # ── Package / source ──
 package_manager: cargo
 source_roots: [crates/core, crates/ui, crates/app]   # tách core(logic)/ui(component)/app(bin)
 
 # ── Rust / Mobile ──
-rust_edition: "2021"
+rust_edition: "2024"
 rust_toolchain: stable
 workspace: true
 ui_framework: dioxus        # full-Rust UI, multiplatform
