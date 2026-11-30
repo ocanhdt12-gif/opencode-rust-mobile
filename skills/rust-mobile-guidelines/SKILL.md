@@ -35,6 +35,7 @@ build ra **iOS · Android · desktop · web**. Skill này giữ convention để
   ```
 - Tách **core** (logic) khỏi **ui** (component). Core test được không cần renderer.
 - Version chung ở `[workspace.dependencies]`, crate con `dioxus.workspace = true`.
+- **Dependency cooldown** (`.cargo/config.toml`, Cargo 1.100+): crate/version publish < 7 ngày bị resolver bỏ qua (trừ bản đã có trong `Cargo.lock`) — `cargo add` ra version cũ hơn mới nhất là đúng chủ đích, đừng gỡ config. Cần gấp bản vá: `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update -p <crate>`.
 
 ## 2. Component & RSX
 
