@@ -115,6 +115,7 @@ dx bundle --platform ios           # ra .ipa (cần signing)
   }
   ```
 - Chạy: `cargo test --workspace`.
+- **Benchmark / mutation / dev loop:** dùng Divan, `cargo-mutants` và `bacon` cho crate `core` (logic thuần) — xem `skills/rust-guidelines/SKILL.md` §6 và `bacon.toml` ở root. Không benchmark UI Dioxus.
 
 ## 9. Verify commands (đưa vào project-config)
 
