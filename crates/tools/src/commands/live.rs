@@ -80,6 +80,7 @@ fn apply(args: Args) -> anyhow::Result<()> {
         }
         if entered || (existed && agents != before) {
             agent_live::save(&file, &agents)?;
+            super::metrics::record_leaves(&repo, &before, &agents, "done");
         }
         Ok(())
     })

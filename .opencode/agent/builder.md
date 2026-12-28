@@ -53,6 +53,7 @@ Quy tắc bắt buộc:
 - Đọc security skill trước khi code input/auth/DB (`skills/security/*`).
 - Task đụng Rust: chạy `cargo clippy -p <crate đã sửa> --all-targets -- -D warnings` + `cargo fmt` trước khi bàn giao.
   Chỉ **một** lệnh biên dịch mỗi lần: `clippy` đã gồm `check` nên không chạy thêm `cargo check`/`cargo build`. Test: `cargo nextest run -p <crate>` (không `--workspace`). Chỉ khi đổi shared crate/API/Cargo.toml mới chạy cả workspace, đúng 1 lần (xem quy tắc phạm vi ngay dưới).
+  Bọc lệnh kiểm tra dài bằng `opencode-tools metrics time --task <id> --name <nhãn> -- <lệnh>` (in output và trả exit code y hệt) để ghi thời gian từng lệnh.
   Đợi lệnh dài (CI, build) bằng 1 lệnh chờ trong CÙNG lượt (vd `gh run watch <id> --exit-status`), không kết thúc lượt rồi mở lượt mới.
   Không thêm `as any`/dictionary type "an toàn giả", không `filter().map()`/reduce copy accumulator.
 - Code mới/refactor: tuân `skills/ai-readable-codebase/SKILL.md` — tên self-descriptive, hàm ≤50 dòng,

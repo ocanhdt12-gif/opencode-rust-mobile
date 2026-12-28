@@ -97,6 +97,24 @@ pub fn run(args: Args) -> anyhow::Result<()> {
         if changed && !args.dry_run {
             fsx::atomic_write(&file, memory.as_bytes())?;
         }
+        if !args.dry_run {
+            // metrics: one row per finding, once per report (best-effort)
+            for (name, text) in &reports {
+                if !super::metrics::has_report(&repo, name) {
+                    let task = args
+                        .task
+                        .clone()
+                        .unwrap_or_else(|| learn::task_from_report_name(name));
+                    let rows = opencode_core::metrics::finding_rows(
+                        name,
+                        &task,
+                        &clock::now_iso(),
+                        &learn::parse_patterns(text).0,
+                    );
+                    let _ = super::metrics::append_rows(&repo, &rows);
+                }
+            }
+        }
         Ok((summary, changed))
     });
     match result {

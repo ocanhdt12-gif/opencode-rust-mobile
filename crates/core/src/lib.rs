@@ -12,6 +12,7 @@
 //! - [`fsx`]      — atomic write, cross-process lock, managed-path guard.
 //! - [`live`]     — `.context/agents-live.json` state + Claude Code hook mapping.
 //! - [`learn`]    — review-report `Patterns` lines → `.context/error-memory.md`.
+//! - [`metrics`]  — run metrics rows (`.context/metrics/runs.jsonl`) + summary.
 //! - [`progress`] — safe `.context/progress.json` mutations.
 //! - [`clock`]    — JS-compatible ISO timestamps.
 //! - [`log`]      — stdout/stderr formatting kept consistent with the old `.mjs` output.
@@ -26,6 +27,7 @@ pub mod inventory;
 pub mod learn;
 pub mod live;
 pub mod log;
+pub mod metrics;
 pub mod perms;
 pub mod progress;
 pub mod sync;

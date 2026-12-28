@@ -80,6 +80,11 @@ enum Command {
     ///
     /// New: the reviewer is read-only, so the dispatcher calls this after each report.
     Learn(commands::learn::Args),
+
+    /// Run metrics: time commands, record notes, summarise `.context/metrics/runs.jsonl`.
+    ///
+    /// New: agent runs and review findings are recorded automatically by `agent-live` and `learn`.
+    Metrics(commands::metrics::Args),
 }
 
 fn main() -> anyhow::Result<()> {
@@ -94,5 +99,6 @@ fn main() -> anyhow::Result<()> {
         Command::Progress(a) => commands::progress::run(a),
         Command::Live(a) => commands::live::run(a),
         Command::Learn(a) => commands::learn::run(a),
+        Command::Metrics(a) => commands::metrics::run(a),
     }
 }

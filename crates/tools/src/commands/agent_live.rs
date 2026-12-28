@@ -131,14 +131,18 @@ pub fn run(args: Args) -> anyhow::Result<()> {
                 if !existed && before.is_empty() {
                     return Ok((0, true));
                 }
-                let agents = live::apply_leave(before, &agent);
+                let agents = live::apply_leave(before.clone(), &agent);
                 save(&file, &agents)?;
+                super::metrics::record_leaves(&repo, &before, &agents, "done");
                 Ok((agents.len(), false))
             })?;
             json!({"ok": true, "file": file_s, "action": "leave", "agent": agent, "count": count, "noop": noop})
         }
         Cmd::Clear => {
-            fsx::with_lock(&file, || save(&file, &[]))?;
+            fsx::with_lock(&file, || {
+                super::metrics::record_leaves(&repo, &load(&file), &[], "cleared");
+                save(&file, &[])
+            })?;
             json!({"ok": true, "file": file_s, "action": "clear", "count": 0})
         }
     };

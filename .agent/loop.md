@@ -295,6 +295,22 @@ Lệnh đọc các dòng `Patterns` trong report rồi:
 
 Round 1 PASS → không chạy (report không có `Patterns`). Builder đọc Standing Rules và tự kiểm trước mỗi lần bàn giao.
 
+### Số liệu chạy (`.context/metrics/runs.jsonl`)
+
+Để biết giờ đi đâu (builder hay reviewer, biên dịch hay agent, loại lỗi nào lặp, mức soát nào) mà không phải đoán, các công cụ dưới đây ghi **mỗi sự kiện một dòng JSON**:
+
+- **Tự động, không tốn công agent:** mỗi lượt agent (`opencode-tools agent-live leave|clear`, và hook Claude Code cho các agent ngoài vòng lặp) ghi 1 dòng `run` gồm vai trò, task, giờ bắt đầu/kết thúc, số giây. Mỗi finding trong report (`opencode-tools learn`) ghi 1 dòng `finding` gồm loại lỗi, vòng review, có lặp lại không.
+- **Dispatcher làm thêm 1 lệnh sau mỗi report reviewer** (mức soát và kích thước diff chỉ dispatcher biết):
+  ```
+  opencode-tools metrics note --task <layer-N/task-NN> --role reviewer --round <R> \
+    --level <FAST|NORMAL|STRICT> --strict-reason "<điều kiện STRICT đã trúng>" \
+    --diff-files <n> --diff-lines <m>
+  ```
+  Có thể thêm `--wait-sec <giây>` (máy ngủ, mất mạng, chờ CI, chờ người), `--retry` (lượt tự chạy lại), `--status interrupted|timeout`, `--tokens-in/--tokens-out` nếu lấy được.
+- **Builder** bọc lệnh kiểm tra dài để biết thời gian biên dịch/test: `opencode-tools metrics time --task <id> --name "clippy" -- cargo clippy -p <crate> --all-targets -- -D warnings`. Lệnh vẫn in output và trả đúng exit code. Reviewer không được dùng (bị chặn chạy lệnh tuỳ ý), nên giờ chạy của reviewer chỉ có ở dòng `run`.
+- Xem tổng hợp: `opencode-tools metrics report` (bảng markdown) hoặc `--json`. Gửi file `runs.jsonl` cho người phân tích nếu cần.
+- Việc ghi là best-effort: lỗi ở đây **không bao giờ** được chặn vòng lặp. Không có dòng nào cho thời gian máy ngủ; chỗ đó hiện ra là khoảng trống không agent nào chạy trong `metrics report`.
+
 ### 6. Context Hygiene
 Sau mỗi task PASS:
 ```

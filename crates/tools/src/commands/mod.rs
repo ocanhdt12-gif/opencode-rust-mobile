@@ -6,6 +6,7 @@ pub mod dispatch;
 pub mod inventory;
 pub mod learn;
 pub mod live;
+pub mod metrics;
 pub mod perms;
 pub mod progress;
 pub mod sync;

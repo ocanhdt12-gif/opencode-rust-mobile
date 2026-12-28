@@ -14,6 +14,7 @@ Cargo.lock.orig
 
 # opencode runtime (per-project, not template-owned)
 /.context/runs/
+/.context/metrics/
 /.context/review-reports/
 /.context/agents-live.json
 /.context/agents-live.json.lock
