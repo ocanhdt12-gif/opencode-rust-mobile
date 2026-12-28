@@ -203,7 +203,14 @@ cargo nextest run --workspace        # hoặc: cargo test --workspace
 cargo deny check                     # license / lỗ hổng / nguồn crate
 ```
 
-CI (`.github/workflows/ci.yml`) chạy mỗi push/PR: job `check` (fmt, clippy, build, test, tìm dependency thừa) và job `security` (`cargo audit` + `cargo deny`). Crate vừa phát hành dưới 7 ngày bị bỏ qua (xem `.cargo/config.toml`) để giảm rủi ro chuỗi cung ứng.
+Công cụ tuỳ chọn (hướng dẫn trong `skills/rust-guidelines/SKILL.md`):
+
+```bash
+cargo llvm-cov --workspace                                  # coverage theo file (không đặt ngưỡng %)
+cargo semver-checks --workspace --baseline-rev <tag>        # trước khi bump version/phát hành crate lib: kiểm vỡ API
+```
+
+CI (`.github/workflows/ci.yml`) chạy mỗi push/PR: job `check` (fmt, clippy, build, test, tìm dependency thừa), job `coverage` (chỉ báo cáo vào Job Summary + artifact `lcov`, không chặn) và job `security` (`cargo audit` + `cargo deny`). Crate vừa phát hành dưới 7 ngày bị bỏ qua (xem `.cargo/config.toml`) để giảm rủi ro chuỗi cung ứng.
 
 ## 10. Sau khi dựng xong: tự vào `change-request` và backlog
 

@@ -27,3 +27,6 @@ node_modules/
 
 # cargo-mutants (báo cáo mutation testing, sinh ra mỗi lần chạy)
 /mutants.out*/
+
+# cargo-llvm-cov (báo cáo coverage sinh ra khi chạy với --output-path)
+/lcov.info

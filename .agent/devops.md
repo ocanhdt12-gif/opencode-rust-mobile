@@ -316,6 +316,10 @@ cargo build --workspace --release
 
 # Supply-chain
 cargo audit && cargo deny check
+
+# Tuỳ chọn (xem skills/rust-guidelines §Coverage, §Kiểm tra API)
+# cargo llvm-cov nextest --workspace --lcov --output-path lcov.info      # coverage — CI job `coverage` đã chạy
+# cargo semver-checks --workspace --baseline-rev <tag>                   # trước khi bump version / publish crate lib
 ```
 
 ### If ALL PASS:

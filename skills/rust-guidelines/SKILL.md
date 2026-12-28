@@ -130,6 +130,40 @@ cargo mutants -f crates/core/src/x.rs -j 2     # chạy 1 file; báo cáo ở mu
   thêm 3 test → lần 2 **0 missed** (33 caught, 1 unviable).
 - Không cố đạt 100% ở mọi file: bỏ qua mutant vô nghĩa (log/in ra màn hình) bằng `exclude_re` trong `.cargo/mutants.toml`, và đừng sửa code chỉ để test xanh.
 
+### Coverage — cargo-llvm-cov (đo test phủ bao nhiêu code)
+
+`cargo-llvm-cov` 0.9.4 đo coverage bằng LLVM (chính xác hơn công cụ dựa trên ptrace), ra bảng theo file, `lcov` cho CI, hoặc HTML.
+
+```sh
+rustup component add llvm-tools-preview            # 1 lần
+cargo install cargo-llvm-cov --locked              # hoặc taiki-e/install-action trong CI
+cargo llvm-cov --workspace                         # chạy test (backend cargo test) + in bảng % theo file
+cargo llvm-cov nextest --workspace --lcov --output-path lcov.info   # backend nextest (cần cargo-nextest), ra lcov — lệnh của CI
+cargo llvm-cov report --summary-only               # in lại bảng từ lần chạy trước, không chạy lại test
+cargo llvm-cov --workspace --html                  # HTML ở target/llvm-cov/html
+```
+
+- Đã chạy thật trên workspace template này (backend `cargo test`): tổng **57%** dòng; `crates/core` phần lớn 78–100%, riêng `git.rs` 23% và `log.rs` 0%;
+  các lệnh con trong crate `tools` 0% (chưa có test riêng ở tầng này). Số liệu chỉ để tham khảo.
+- **Không đặt ngưỡng % trong CI gate**: ép ngưỡng dễ sinh test vô nghĩa chỉ để tăng số. Dùng để tìm chỗ logic quan trọng **chưa có test**, rồi kết hợp `cargo-mutants` (coverage cao ≠ test bắt được lỗi).
+- Doctest không tính (cần `--doctests`, tính năng chưa ổn định) → doctest vẫn chạy ở bước riêng `cargo test --workspace --doc`.
+- Reviewer **không** chạy coverage (phải chạy lại toàn bộ test — nặng); CI job `coverage` chạy và đẩy bảng tóm tắt vào Job Summary + artifact `lcov`.
+
+### Kiểm tra API — cargo-semver-checks (trước khi đổi/phát hành crate library)
+
+`cargo-semver-checks` 0.52.0 so API công khai của crate với bản cũ và báo thay đổi **làm vỡ người dùng** (xoá/đổi chữ ký `pub fn`, đổi kiểu, bỏ field...) mà chưa tăng version đúng cách.
+
+```sh
+cargo semver-checks --workspace --baseline-rev HEAD       # so với commit gần nhất (builder commit SAU khi PASS → ra đúng thay đổi của task)
+cargo semver-checks --workspace --baseline-rev <tag>      # so với bản đã phát hành (crate chưa lên crates.io)
+cargo semver-checks --workspace                           # crate đã publish: so với bản mới nhất trên crates.io
+```
+
+- Đã chạy thật: tree sạch → `no semver update required`, exit 0. Đổi `pub fn now_iso()` thành `now_iso(_extra: u8)` → `function_parameter_count_changed`, exit **100**, dòng `Failed in: opencode_core::clock::now_iso ...`.
+- Chỉ xét crate có **lib target**; trong workspace này chỉ `opencode-core` được kiểm (`tools` là binary, không có API để kiểm). Chỉ bắt thay đổi **chữ ký/kiểu**, không bắt đổi **hành vi** (vẫn cần test).
+- Không đưa vào CI mỗi push: template chưa phát hành nên mọi chỉnh sửa API hợp lệ đều làm job đỏ. Dùng **trước khi bump version / tag / publish**, và ở reviewer `STRICT` khi diff đổi item `pub` của crate lib.
+- Cài: dùng binary dựng sẵn từ GitHub release (hoặc `taiki-e/install-action`). `cargo install --locked` build từ source rất nặng (LTO) — bị OOM-kill khi em thử trên máy 2 nhân.
+
 ### Dev loop — Bacon (tuỳ chọn, dành cho người code)
 
 `bacon.toml` có sẵn ở root: `bacon` chạy `cargo check/clippy/nextest` **nền**, tự chạy lại mỗi lần lưu file → thấy lỗi ngay lúc code.

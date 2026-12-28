@@ -18,6 +18,7 @@ permission:
     "semgrep *": allow
     "npx aislop*": allow
     "cargo clippy*": allow
+    "cargo semver-checks*": allow
     "cargo fmt*": allow
     "cargo nextest*": allow
     "cargo check*": allow
@@ -92,6 +93,7 @@ Tự chọn `FAST` / `NORMAL` / `STRICT` và ghi vào report. Mặc định `NOR
 | `aislop scan --changes` | skip | ✔ | ✔ |
 | AI-readable (AI-chaos indicators) | skip | ✔ khi code mới/refactor | ✔ |
 | `ocr` (open-code-review, optional) | skip | skip | ✔ nếu đã cài |
+| API semver (`cargo semver-checks`, nếu đã cài) | skip | skip | ✔ khi diff đổi item `pub` của crate lib |
 | Performance / Monitoring / Scalability | skip | ✔ khi task chạm API/query/logging/hạ tầng | ✔ |
 | UI gates (craft-floor, responsive/mobile...) | theo diff có UI | theo diff có UI | theo diff có UI |
 
@@ -115,6 +117,7 @@ Phạm vi review (tùy loại task):
 - **AI-slop gate** (NORMAL+, nếu có code): chạy `aislop scan --changes --json`, score ≥ 80 (`skills/aislop/SKILL.md`).
 - **Rust lint/type gate** (khi diff đụng Rust): chạy `cargo clippy --all-targets -- -D warnings` + `cargo fmt --check`;
   warning/error mới → **FAIL**. Repo chưa build được → ghi `skip, cargo not configured`.
+- **API semver gate** (STRICT, khi diff đổi item `pub` của crate lib và `cargo semver-checks` đã cài; `skills/rust-guidelines/SKILL.md` §Kiểm tra API): chạy `cargo semver-checks --workspace --baseline-rev HEAD`. Breaking change **không nằm trong acceptance của task** → **MAJOR**; có chủ đích → ghi vào report + nhắc tăng version khi phát hành, không chặn. Chưa cài → `skip, cargo-semver-checks not installed`. Không chạy coverage (`cargo llvm-cov` chạy lại toàn bộ test — để CI lo).
 - **AI-readable gate** (NORMAL+ khi code mới/refactor, STRICT luôn, FAST skip) (`skills/ai-readable-codebase/SKILL.md` mục 6): soi AI-chaos indicators
   (tên mơ hồ, hàm >50 dòng, indirection >3 bước, magic number, comment WHAT, code mới không cập nhật
   README/ARCHITECTURE khi đổi luồng chính). **≥3 indicators → FAIL**.
@@ -179,7 +182,7 @@ Trả về report:
 - Blast radius: file/module/API/client/data nào có thể bị ảnh hưởng
 - Verify commands + result: lệnh đã chạy hoặc `skip, no app configured`
 - Responsive Checklist Gate: (bắt buộc khi diff đụng UI) kết quả từng mục (OK / FAIL / N/A) + bằng chứng; không bỏ trống
-- Skill gates: kết quả `aislop` / `cargo clippy` / `ocr` (open-code-review) / AI-readable / blitzstrike — mỗi gate `OK | FAIL | N/A | skip <lý do>` + bằng chứng; không bỏ trống
+- Skill gates: kết quả `aislop` / `cargo clippy` / `semver` / `ocr` (open-code-review) / AI-readable / blitzstrike — mỗi gate `OK | FAIL | N/A | skip <lý do>` + bằng chứng; không bỏ trống
 - Findings: issues phân loại **[CRITICAL] / [MAJOR] / [MINOR]**, mỗi issue: file:line + cách fix đề xuất
 - Verdict: ✅ PASS / ❌ FAIL
 - PASS chỉ khi không còn CRITICAL/MAJOR **và**, với bug task, original repro status là `PASS` có evidence kiểm chứng được.

@@ -37,6 +37,43 @@ jobs:
       - name: Unused deps (machete)
         run: cargo machete --with-metadata
 
+  coverage:
+    name: coverage (thông tin, không đặt ngưỡng)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo tools (llvm-cov + nextest)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov,cargo-nextest
+
+      - name: Coverage (nextest → lcov)
+        run: cargo llvm-cov nextest --workspace --lcov --output-path lcov.info
+
+      - name: Tóm tắt coverage vào Job Summary
+        run: |
+          {
+            echo '### Coverage'
+            echo '```'
+            cargo llvm-cov report --summary-only
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload lcov
+        uses: actions/upload-artifact@v4
+        with:
+          name: lcov
+          path: lcov.info
+
   security:
     name: supply-chain audit + deny
     runs-on: ubuntu-latest
