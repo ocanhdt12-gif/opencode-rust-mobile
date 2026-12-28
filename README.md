@@ -187,7 +187,7 @@ Các script phụ trợ của template được gộp thành **một binary Rust
 | `inventory` | Kiểm kê file → `docs/generated/inventory.md` |
 | `perms` | Đồng bộ quyền chạy lệnh kiểm tra cho reviewer/spec-validator (mặc định chỉ xem trước, thêm `--write` mới ghi) |
 | `sync` | Kéo bản mới của template vào dự án (xem mục 12) |
-| `dispatch` | Chia task song song theo git worktree (`plan` · `setup` · `merge` · `cleanup`) |
+| `dispatch` | Chia task song song theo git worktree (`plan` · `setup` · `merge` · `cleanup`). `plan --max-parallel K` giới hạn số builder chạy cùng lúc; `setup` báo `buildHint` khi chưa dùng sccache |
 | `agent-live` | Ghi trạng thái "agent nào đang làm gì" cho dashboard |
 | `learn` | Chuyển dòng `Patterns` trong report review vào `.context/error-memory.md` (gộp trùng, đếm lặp, nâng thành Standing Rule) |
 | `progress` | Ghi `.context/progress.json` an toàn (atomic, có khoá) |

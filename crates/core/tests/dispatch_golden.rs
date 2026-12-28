@@ -143,3 +143,94 @@ fn parse_hooks_ignores_examples_outside_config_section() {
         Some("make db")
     );
 }
+
+fn task(id: &str, file: &str) -> Task {
+    Task {
+        id: id.into(),
+        file: id.into(),
+        files: vec![file.into()],
+    }
+}
+
+fn ids(waves: &[Vec<Task>]) -> Vec<Vec<&str>> {
+    waves
+        .iter()
+        .map(|w| w.iter().map(|t| t.id.as_str()).collect())
+        .collect()
+}
+
+#[test]
+fn cap_wave_width_splits_wide_waves_and_keeps_order() {
+    let tasks: Vec<Task> = (1..=5)
+        .map(|i| task(&format!("t{i}"), &format!("f{i}.rs")))
+        .collect();
+    let waves = dispatch::plan_waves(&tasks);
+    assert_eq!(waves.len(), 1, "5 independent tasks = 1 wave");
+    let capped = dispatch::cap_wave_width(waves, 2);
+    assert_eq!(
+        ids(&capped),
+        vec![vec!["t1", "t2"], vec!["t3", "t4"], vec!["t5"]]
+    );
+}
+
+#[test]
+fn cap_wave_width_zero_or_big_is_noop() {
+    let tasks = vec![task("a", "a.rs"), task("b", "b.rs"), task("c", "a.rs")];
+    let planned = dispatch::plan_waves(&tasks);
+    let base: Vec<Vec<String>> = planned
+        .iter()
+        .map(|w| w.iter().map(|t| t.id.clone()).collect())
+        .collect();
+    for max in [0, 99] {
+        let capped = dispatch::cap_wave_width(planned.clone(), max);
+        let got: Vec<Vec<String>> = capped
+            .iter()
+            .map(|w| w.iter().map(|t| t.id.clone()).collect())
+            .collect();
+        assert_eq!(got, base, "max={max}");
+    }
+}
+
+#[test]
+fn cap_wave_width_never_merges_conflicting_waves_and_keeps_every_task() {
+    // a/c conflict → wave1 [a,b], wave2 [c]; cap 1 → a | b | c (3 sub-waves, nothing lost)
+    let tasks = vec![task("a", "a.rs"), task("b", "b.rs"), task("c", "a.rs")];
+    let capped = dispatch::cap_wave_width(dispatch::plan_waves(&tasks), 1);
+    assert_eq!(ids(&capped), vec![vec!["a"], vec!["b"], vec!["c"]]);
+    assert!(dispatch::cap_wave_width(Vec::new(), 3).is_empty());
+}
+
+#[test]
+fn build_cache_hint_cases() {
+    // not a cargo worktree → no hint
+    assert_eq!(dispatch::build_cache_hint(false, true, None), None);
+    // sccache already on → quiet
+    assert_eq!(
+        dispatch::build_cache_hint(true, true, Some("sccache")),
+        None
+    );
+    assert_eq!(
+        dispatch::build_cache_hint(true, true, Some("/usr/bin/sccache")),
+        None
+    );
+    // someone else's wrapper → never override, stay quiet
+    assert_eq!(
+        dispatch::build_cache_hint(true, true, Some("my-wrapper")),
+        None
+    );
+    // installed but not enabled → tell how to enable
+    let h = dispatch::build_cache_hint(true, true, None).unwrap();
+    assert!(
+        h.contains("RUSTC_WRAPPER=sccache") && h.contains("CARGO_INCREMENTAL=0"),
+        "{h}"
+    );
+    // empty env var counts as unset
+    assert!(
+        dispatch::build_cache_hint(true, true, Some("  "))
+            .unwrap()
+            .contains("RUSTC_WRAPPER=sccache")
+    );
+    // not installed → tell it is missing
+    let h = dispatch::build_cache_hint(true, false, None).unwrap();
+    assert!(h.contains("chưa có sccache"), "{h}");
+}

@@ -115,7 +115,7 @@ Phạm vi review (tùy loại task):
   không drive-by refactor, không silent over-engineer.
 - **UI** (nếu có, Dioxus): craft-floor (`skills/impeccable/SKILL.md`).
 - **AI-slop gate** (NORMAL+, nếu có code): chạy `aislop scan --changes --json`, score ≥ 80 (`skills/aislop/SKILL.md`).
-- **Rust lint/type gate** (khi diff đụng Rust): chạy `cargo clippy --all-targets -- -D warnings` + `cargo fmt --check`;
+- **Rust lint/type gate** (khi diff đụng Rust): chạy `cargo clippy -p <crate có trong diff> --all-targets -- -D warnings` + `cargo fmt --check` (cả workspace chỉ khi diff đổi shared crate/Cargo.toml/CI);
   warning/error mới → **FAIL**. Repo chưa build được → ghi `skip, cargo not configured`.
 - **API semver gate** (STRICT, khi diff đổi item `pub` của crate lib và `cargo semver-checks` đã cài; `skills/rust-guidelines/SKILL.md` §Kiểm tra API): chạy `cargo semver-checks --workspace --baseline-rev HEAD`. Breaking change **không nằm trong acceptance của task** → **MAJOR**; có chủ đích → ghi vào report + nhắc tăng version khi phát hành, không chặn. Chưa cài → `skip, cargo-semver-checks not installed`. Không chạy coverage (`cargo llvm-cov` chạy lại toàn bộ test — để CI lo).
 - **AI-readable gate** (NORMAL+ khi code mới/refactor, STRICT luôn, FAST skip) (`skills/ai-readable-codebase/SKILL.md` mục 6): soi AI-chaos indicators

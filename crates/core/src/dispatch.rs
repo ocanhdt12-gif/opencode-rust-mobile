@@ -166,6 +166,56 @@ pub fn plan_waves(tasks: &[Task]) -> Vec<Vec<Task>> {
     waves
 }
 
+/// Cap each wave to `max` tasks by splitting it into consecutive sub-waves.
+///
+/// Waves are already conflict-free, so splitting one is always safe (the sub-waves just run
+/// one after another). Why: every builder runs `cargo clippy/nextest` and cargo uses all cores,
+/// so N parallel builders on a small machine slow each other down instead of finishing sooner.
+/// `max == 0` means "no cap" (the old behaviour).
+pub fn cap_wave_width(waves: Vec<Vec<Task>>, max: usize) -> Vec<Vec<Task>> {
+    if max == 0 {
+        return waves;
+    }
+    waves
+        .into_iter()
+        .flat_map(|w| {
+            w.chunks(max)
+                .map(<[Task]>::to_vec)
+                .collect::<Vec<Vec<Task>>>()
+        })
+        .collect()
+}
+
+/// One-line hint for the builder brief about the dependency build cache of a fresh worktree.
+///
+/// Every worktree has its own `target/`, so each new task starts with a cold build of all
+/// dependencies. `sccache` (if installed) shares compiled dependencies between worktrees.
+/// Pure: the caller passes what it found, so it can be tested without touching the machine.
+pub fn build_cache_hint(
+    has_cargo_toml: bool,
+    sccache_on_path: bool,
+    rustc_wrapper: Option<&str>,
+) -> Option<String> {
+    if !has_cargo_toml {
+        return None;
+    }
+    let wrapper = rustc_wrapper.map(str::trim).filter(|w| !w.is_empty());
+    match (wrapper, sccache_on_path) {
+        (Some(w), _) if w.contains("sccache") => None, // already using the shared cache
+        (Some(_), _) => None,                          // another wrapper: do not override
+        (None, true) => Some(
+            "sccache đã cài nhưng chưa bật: chạy `export RUSTC_WRAPPER=sccache CARGO_INCREMENTAL=0` \
+             trước lệnh cargo để worktree dùng chung dependency đã biên dịch"
+                .into(),
+        ),
+        (None, false) => Some(
+            "chưa có sccache: mỗi worktree biên dịch lạnh toàn bộ dependency. \
+             Cài sccache một lần để dùng chung (xem skills/rust-guidelines §Tăng tốc build)"
+                .into(),
+        ),
+    }
+}
+
 /// Worktree path for a task relative to root (`.worktrees/<slug>`).
 pub fn worktree_rel(task_id: &str) -> String {
     format!(".worktrees/{}", task_slug(task_id))

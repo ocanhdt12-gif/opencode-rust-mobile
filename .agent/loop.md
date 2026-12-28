@@ -53,12 +53,14 @@
 
 ### Dispatcher steps (loop chính, mỗi layer)
 ```
-1. opencode-tools dispatch plan --layer N
+1. opencode-tools dispatch plan --layer N [--max-parallel K]
    → nhận JSON { waves: [[task...], [task...]] }
+   → `--max-parallel K` chia wave thành các wave con ≤ K task. Mỗi builder chạy cargo (dùng hết core), nên máy ít nhân: lấy K ≈ số nhân / 2 (tối thiểu 1) để các builder không giành CPU của nhau.
 2. Với MỖI wave (tuần tự giữa các wave, song song TRONG wave):
    a. Với mỗi task trong wave:
         opencode-tools dispatch setup --task <layer-N/task-NN>
-        → nhận { worktree, branch }
+        → nhận { worktree, branch, buildHint }; nếu `buildHint` khác null thì chép nguyên văn vào task brief của builder
+          (worktree mới có `target/` riêng, biên dịch lạnh toàn bộ dependency nếu không dùng sccache)
         → nếu `.context/project-config.md` khai `worktree_setup_cmd`, script tự chạy hook đó
           (cwd = worktree, env WORKTREE_PATH / TASK_ID / WORKTREE_SLUG) để tạo DB riêng
           + ghi `.env.local` riêng. Hook fail → chỉ cảnh báo, KHÔNG chặn build.

@@ -207,3 +207,22 @@ install_command: cargo fetch
 - `clippy` fail CI vì warning nhỏ → chạy `cargo clippy --fix` local trước khi commit.
 - Edit `Cargo.lock` tay → đừng; để cargo quản. Commit `Cargo.lock` cho binary (reproducible), cân nhắc bỏ cho library.
 - Block async bằng `std::fs`/`std::thread::sleep` → treo runtime. Dùng bản `tokio::`.
+
+## Tăng tốc build (workspace lớn, nhiều worktree song song)
+
+Mỗi worktree có `target/` riêng, nên mỗi task mới biên dịch lạnh toàn bộ dependency. Theo thứ tự lợi / rủi ro:
+
+1. **Chỉ kiểm phần đã sửa:** `cargo clippy -p <crate> --all-targets -- -D warnings`, `cargo nextest run -p <crate>`. Cả workspace chỉ khi đổi shared crate / API / `Cargo.toml` / CI, và đúng 1 lần.
+2. **Một lệnh biên dịch mỗi lần:** `clippy` đã gồm `check`; đừng chạy thêm `cargo check`/`cargo build` ngay sau.
+3. **Giới hạn số builder chạy cùng lúc:** `opencode-tools dispatch plan --max-parallel <số nhân / 2>`. Cargo đã dùng hết nhân cho mỗi build, nên chạy nhiều builder cùng lúc trên máy ít nhân làm chúng giành CPU của nhau.
+4. **Dùng chung dependency đã biên dịch giữa các worktree (cài một lần trên máy chạy build):**
+   ```bash
+   cargo install sccache --locked            # hoặc tải binary từ GitHub release nếu máy ít RAM
+   export RUSTC_WRAPPER=sccache CARGO_INCREMENTAL=0   # đặt trong shell profile của máy chạy agent
+   sccache --show-stats                      # kiểm tra tỉ lệ hit sau vài task
+   ```
+   Đánh đổi: `CARGO_INCREMENTAL=0` làm rebuild một crate trong **cùng** worktree chậm hơn một chút; đổi lại worktree mới không biên dịch lại dependency. `dispatch setup` in `buildHint` khi chưa bật.
+5. **Linker:** Rust stable ≥ 1.90 trên Linux x86_64 đã dùng `lld` mặc định, không cần cấu hình `mold`.
+6. **CI** đã có `Swatinem/rust-cache` và `cargo nextest`; không cần thêm.
+
+Chưa có số đo cho từng mục trên dự án thật. Đo bằng `runs.jsonl` (thời gian từng lệnh cargo) trước khi kết luận mục nào đáng.

@@ -26,6 +26,10 @@ enum Action {
         scope: Option<String>,
         #[arg(long)]
         phase: Option<String>,
+        /// Run at most N builders at once (splits a wave into sub-waves). 0 = no cap.
+        /// Rule of thumb: CPU cores / 2 — cargo already uses every core per build.
+        #[arg(long, default_value_t = 0)]
+        max_parallel: usize,
     },
     /// Set up a worktree + branch for one task.
     Setup {
@@ -204,10 +208,11 @@ pub fn run(args: Args) -> anyhow::Result<()> {
             layer,
             scope,
             phase,
+            max_parallel,
         } => {
             let u = dispatch::resolve_unit(layer.as_deref(), scope.as_deref(), phase.as_deref())?;
             let tasks = find_unit_tasks(&root, &u);
-            let waves = dispatch::plan_waves(&tasks);
+            let waves = dispatch::cap_wave_width(dispatch::plan_waves(&tasks), max_parallel);
             let waves_json: Vec<Vec<_>> = waves
                 .iter()
                 .map(|w| {
@@ -272,7 +277,15 @@ pub fn run(args: Args) -> anyhow::Result<()> {
                 Some(false) => "FAILED (xem stderr)",
                 None => "skipped (chưa khai worktree_setup_cmd)",
             };
-            let out = json!({"task": task, "unit": unit, "worktree": wt, "branch": br, "base": ib, "setupHook": setup_hook});
+            let wrapper = env::var("RUSTC_WRAPPER").ok();
+            let sccache = env::var_os("PATH")
+                .is_some_and(|p| env::split_paths(&p).any(|d| d.join("sccache").is_file()));
+            let build_hint = dispatch::build_cache_hint(
+                root.join(&wt).join("Cargo.toml").is_file(),
+                sccache,
+                wrapper.as_deref(),
+            );
+            let out = json!({"task": task, "unit": unit, "worktree": wt, "branch": br, "base": ib, "setupHook": setup_hook, "buildHint": build_hint});
             println!("{}", serde_json::to_string_pretty(&out)?);
         }
         Action::Merge {
