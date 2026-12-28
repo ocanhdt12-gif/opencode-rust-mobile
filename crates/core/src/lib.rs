@@ -11,6 +11,7 @@
 //! - [`git`]      — git helpers via **shell-out** (no libgit2) + repo-root resolution.
 //! - [`fsx`]      — atomic write, cross-process lock, managed-path guard.
 //! - [`live`]     — `.context/agents-live.json` state + Claude Code hook mapping.
+//! - [`learn`]    — review-report `Patterns` lines → `.context/error-memory.md`.
 //! - [`progress`] — safe `.context/progress.json` mutations.
 //! - [`clock`]    — JS-compatible ISO timestamps.
 //! - [`log`]      — stdout/stderr formatting kept consistent with the old `.mjs` output.
@@ -22,6 +23,7 @@ pub mod dispatch;
 pub mod fsx;
 pub mod git;
 pub mod inventory;
+pub mod learn;
 pub mod live;
 pub mod log;
 pub mod perms;

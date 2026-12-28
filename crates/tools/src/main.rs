@@ -75,6 +75,11 @@ enum Command {
     ///
     /// Legacy: .claude/hooks/live-studio.mjs
     Live(commands::live::Args),
+
+    /// Learn from review reports: Patterns lines → .context/error-memory.md.
+    ///
+    /// New: the reviewer is read-only, so the dispatcher calls this after each report.
+    Learn(commands::learn::Args),
 }
 
 fn main() -> anyhow::Result<()> {
@@ -88,5 +93,6 @@ fn main() -> anyhow::Result<()> {
         Command::AgentLive(a) => commands::agent_live::run(a),
         Command::Progress(a) => commands::progress::run(a),
         Command::Live(a) => commands::live::run(a),
+        Command::Learn(a) => commands::learn::run(a),
     }
 }

@@ -4,6 +4,7 @@ pub mod agent_live;
 pub mod detect;
 pub mod dispatch;
 pub mod inventory;
+pub mod learn;
 pub mod live;
 pub mod perms;
 pub mod progress;

@@ -189,6 +189,7 @@ Các script phụ trợ của template được gộp thành **một binary Rust
 | `sync` | Kéo bản mới của template vào dự án (xem mục 12) |
 | `dispatch` | Chia task song song theo git worktree (`plan` · `setup` · `merge` · `cleanup`) |
 | `agent-live` | Ghi trạng thái "agent nào đang làm gì" cho dashboard |
+| `learn` | Chuyển dòng `Patterns` trong report review vào `.context/error-memory.md` (gộp trùng, đếm lặp, nâng thành Standing Rule) |
 | `progress` | Ghi `.context/progress.json` an toàn (atomic, có khoá) |
 | `live` | Hook cho Claude Code (hiển thị agent trên dashboard) |
 
