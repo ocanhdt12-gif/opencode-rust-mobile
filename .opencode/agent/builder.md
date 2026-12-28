@@ -41,6 +41,7 @@ Trước khi làm bất cứ gì, đọc theo thứ tự:
    `.context/project-config.md` (mặc định cargo) — không giả định npm/pnpm/Prisma.
 
 Quy tắc bắt buộc:
+- **Đọc `.context/error-memory.md` trước khi code** (mục *Standing Rules* và 5 entries gần nhất). Trước khi bàn giao, tự kiểm diff theo từng Standing Rule và ghi mỗi rule 1 dòng `OK` / `N/A` / `FIX` trong báo cáo builder. Mục đích: không nộp lại lỗi reviewer đã bắt ở task trước.
 - **Chỉ sửa trong scope task.** Không drive-by refactor, không "improve" code lân cận
   (`skills/karpathy-guidelines/references/surgical-changes.md`).
 - **Read-before-write:** trước khi sửa, đọc file hiện có + `git diff`; coi code trên đĩa là sự thật —

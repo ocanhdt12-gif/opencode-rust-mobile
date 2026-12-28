@@ -276,6 +276,15 @@ Nếu command chưa cấu hình hoặc repo chưa có app code/API/web/test, ghi
 
 > ⚡ **Builder (chạy song song):** review riêng task của mình, Reviewer PASS mới commit trong worktree của mình, rồi **báo PASS/BLOCKED về** — **KHÔNG** tự ghi `.context/progress.json`, **KHÔNG** tự merge về nhánh chính. Dispatcher lo gom.
 
+### Học từ review — dispatcher làm sau MỖI kết quả reviewer
+
+Reviewer chỉ đọc, **không** ghi `.context/error-memory.md` (chỉ được ghi `.context/review-reports/`). Nếu không có ai chuyển, file này luôn trống và builder lặp lại cùng loại lỗi ở task sau. Nên **dispatcher** làm:
+
+1. Report FAIL (hoặc PASS ở round ≥2): đọc mục `Patterns` trong report, thêm mỗi finding 1 entry vào `## Entries` của `.context/error-memory.md` (Task, Class, Error, Pattern, Prevention).
+2. Cùng `Class` + cùng nguyên nhân đã có entry → **không** thêm mới, tăng `Count` của entry đó.
+3. `Count ≥ 2` → thêm 1 dòng (≤ 1 câu) vào `## Standing Rules`. Giữ Standing Rules ≤ 15 dòng, gộp dòng trùng. Builder đọc và tự kiểm theo mục này trước mỗi lần bàn giao.
+4. Round 1 PASS → không ghi gì (tránh rác).
+
 ### 6. Context Hygiene
 Sau mỗi task PASS:
 ```

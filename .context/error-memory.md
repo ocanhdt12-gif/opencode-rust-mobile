@@ -12,45 +12,17 @@ Log errors encountered during development to prevent repeating the same mistakes
 - **Error:** {Error message or description}
 - **Root Cause:** {Why it happened}
 - **Fix:** {How it was resolved}
+- **Class:** {missing-test | logic | api-contract | authz-tenant | data-migration | lint-format | docs-spec | scope | perf | other}
+- **Count:** {1 + số lần lỗi này lặp lại; Count ≥ 2 → thành Standing Rule}
 - **Pattern:** {General lesson — applies to future tasks}
 - **Prevention:** {How to avoid this in the future}
 ```
 
-## Standing Rules (Pre-loaded)
+## Standing Rules
 
-These rules were learned from real bugs. Apply them to every task, not just when an error occurs.
+_Chưa có rule nào._ Rule được thêm khi một lỗi lặp lại (`Count ≥ 2`, xem `.agent/loop.md` §Học từ review). Builder đọc mục này trước khi code và tự kiểm diff theo từng rule trước khi bàn giao. Giữ ≤ 15 dòng, mỗi rule 1 câu.
 
-### Rule 001 — Assert on shared contract, not implementation format
-- **Pattern:** Tests that assert on backend response format (e.g. `expect(res.body.token)`) will pass even when the frontend can't parse the response — because they're locked to the current implementation, not the actual contract the client consumes.
-- **Prevention:** Tests MUST assert on the shared contract: the same shape that the client-side `parse()` / type definition expects. If the client reads `body.data.token`, the test must assert `body.data.token`, not `body.token`.
-- **Example fix:**
-  ```js
-  // ❌ Wrong — asserts implementation detail
-  expect(res.body.token).toBeDefined();
-
-  // ✅ Correct — asserts client contract
-  expect(res.body.data.token).toBeDefined();
-  expect(res.body.success).toBe(true);
-  ```
-
-### Rule 002 — All responses MUST go through shared helper (ok()/fail())
-- **Pattern:** If one endpoint writes `res.json({token, user})` manually while all others use `ok({token, user})`, the format diverges silently. Tests pass, frontend breaks.
-- **Prevention:** Never use `res.json()` directly for API responses. Always use the shared response helper (`ok()` / `fail()`). If the helper doesn't support a case, extend the helper — don't bypass it.
-- **Enforcement:** Add a lint rule or grep check in CI: `res.json(` in route files should be flagged for review.
-
-### Rule 003 — Write contract tests that simulate client parsing
-- **Pattern:** Unit/integration tests only cover the server side. The client-side `parse()` function is never tested against real API responses, so format mismatches only surface in the browser.
-- **Prevention:** For every auth/critical endpoint, write a contract test that:
-  1. Calls the real endpoint
-  2. Passes the raw response body through the client `parse()` function
-  3. Asserts the parsed result matches expected shape
-  ```js
-  // Contract test example
-  const res = await request(app).post('/auth/login').send(credentials);
-  const parsed = parseLoginResponse(res.body); // actual client parser
-  expect(parsed.token).toBeDefined();
-  expect(parsed.user.id).toBeDefined();
-  ```
+> Bản cũ của template kèm 3 rule viết cho Node (`res.json()`, `ok()/fail()`, parse phía client). Chúng không áp dụng cho dự án Rust nên đã bỏ; nếu dự án có quy ước tương đương thì để lỗi thật sinh ra rule.
 
 ## Entries
 
