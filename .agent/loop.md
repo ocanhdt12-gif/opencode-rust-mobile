@@ -95,9 +95,10 @@
    → NẾU CONFLICT: script DỪNG + in task gây conflict.
      → Xử lý: cho task đó chạy LẠI TUẦN TỰ trên integration branch (rebase/sửa tay),
        rồi merge tiếp các branch còn lại. (Conflict = dấu hiệu 2 task chưa thực sự độc lập → ghi `.context/error-memory.md` để graph lần sau tách kỹ hơn.)
-2. Verify TỔNG THỂ trên integration branch (build/test/lint/typecheck theo project-config):
+2. Verify TỔNG THỂ trên integration branch (test/lint/typecheck theo project-config — KHÔNG build bundle ở bước này):
    từng task pass riêng KHÔNG đảm bảo ghép lại pass.
    → FAIL: gọi error-analyzer, fix trên integration branch, commit, verify lại.
+2b. **Layer Build & Test Gate** (section ngay dưới): build 1 lần → test cả layer → log bug → sửa hết → build lại 1 lần. Gate PASS mới sang bước 3.
 3. Update `.context/progress.json` 1 LẦN — DÙNG HELPER, đừng tự viết JSON tay:
      opencode-tools progress complete --task <layer-N/task-NN> \
           --review "STRICT PASS" --round <R> [--report <review-report path>]
@@ -117,6 +118,37 @@
 > Builder **vẫn KHÔNG** ghi `progress.json`; chỉ gọi `opencode-tools agent-live` (ghi 1 file riêng trong `.context/`).
 
 > Một task tại một thời điểm **chỉ trong phạm vi 1 builder** (1 worktree). Song song xảy ra **giữa các builder** của các task độc lập — không phải trong 1 builder.
+
+---
+
+## Layer Build & Test Gate — build 1 lần mỗi layer, test cả layer trên 1 bản build
+
+> Build bundle mobile (Android/iOS) nặng hơn web nhiều. **Builder/reviewer KHÔNG build bundle** — chỉ `cargo clippy -p <crate>` + `cargo nextest run -p <crate>` trên máy host. Dispatcher chạy gate này ở merge step **2b**, sau khi verify tĩnh tổng thể PASS. Mỗi vòng (round) đúng **1 build**.
+
+```
+round 1    : build (1 lần) → test MỌI task của layer trên bản build đó → ghi bug vào log
+               0 bug ───────────────────────────────────────────────► gate PASS → merge step 3
+               có bug → sửa HẾT bug (chỉ kiểm tĩnh, KHÔNG build)
+round R+1  : build (1 lần) → test lại CHỖ BUG đã sửa → còn bug? lặp lại
+               (tối đa `max_fix_rounds` trong project-config, mặc định 3; quá → BLOCKED + báo user)
+```
+
+1. **Build 1 lần** bằng `build_command` (debug, vd `dx build`; KHÔNG `--release`, `dx bundle --release` để CI/release) cho nền tảng đang test của layer (thêm `--platform <p>` nếu cần; mặc định platform đầu tiên trong `platforms`). Code Rust đổi là phải biên dịch lại nên mỗi round đều build, nhưng chỉ 1 lần.
+   Bọc lệnh build: `opencode-tools metrics time --task layer-<N> --name layer-build -- <build_command>`.
+2. **Test cả layer trên bản build đó:** với MỌI task đã PASS của layer, lấy **Acceptance Criteria** trong task file và kiểm trên emulator/simulator/desktop — chạy `layer_test_command` nếu có, phần còn lại test tay theo AC. Ghi từng mục PASS/FAIL. **Đang test thì không sửa code, không build lại.** Không có device/môi trường → ghi `N/A` rõ lý do, không chặn PASS.
+3. **Ghi bug** mọi mục FAIL vào `.context/bugs/layer-<N>-round-<R>.md` (change hậu-build: `.context/bugs/<feature|bug>-<slug>-phase-<N>-round-<R>.md`). Test xong cả layer mới bắt đầu sửa.
+4. **0 bug** → gate PASS, ghi dòng `layer gate: round <R>, <n> bug đã sửa` vào checkpoint, sang merge step 3.
+5. **Có bug → vòng sửa:** giao builder (mode fix) toàn bộ bug `open` trong log. Mỗi bug theo luật task thường: test tái hiện (chạy trên host, ưu tiên crate logic không-UI) fail trước → sửa → clippy/nextest theo crate; builder cập nhật cột Trạng thái = `fixed` + file đã sửa. Gọi reviewer 1 lần cho cả diff sửa (task id `layer-<N>/gate-fix-<R>`; reviewer chỉ kiểm tĩnh). **Chưa build.** Sửa hết rồi mới quay lại bước 1 với round R+1 — đúng 1 build cho cả vòng sửa.
+6. **Round ≥2 test lại chỗ bug:** chỉ các mục đã ghi bug ở round trước. Riêng bug mà bản sửa đổi shared crate / `Cargo.toml` / config build → dispatcher thêm các mục regression liên quan vào log và test luôn.
+7. Hết `max_fix_rounds` vẫn còn bug → `opencode-tools progress block` các task liên quan, dừng, báo user. Không build thêm.
+
+Format log bug:
+```
+# Layer <N> — round <R>
+build: <lệnh> · <thời gian> · commit <hash>
+| ID | Task | Bước tái hiện | Mong đợi vs Thực tế | Mức (CRITICAL/MAJOR/MINOR) | Bằng chứng | Trạng thái (open/fixed) | File đã sửa |
+```
+Bug thuộc lớp lỗi lặp lại ở nhiều layer → ghi thêm `.context/error-memory.md` như bước "Học từ review".
 
 ---
 
@@ -262,10 +294,9 @@ Task type checklist:
 
 # Type check (if TypeScript)
 <typecheck_command from project-config>
-
-# Build check
-<build_command from project-config>
 ```
+
+> 🚫 **Không build bundle ở bước Observe** (`dx build`, `dx bundle`, `cargo build`, `--release`, `build_command`): build chạy 1 lần/layer ở **Layer Build & Test Gate**. Rust: `clippy` đã gồm typecheck nên không chạy thêm `typecheck_command` ở bước task; làm theo crate đã sửa (`cargo clippy -p <crate>`, `cargo nextest run -p <crate>`).
 
 Nếu command chưa cấu hình hoặc repo chưa có app code/API/web/test, ghi `skip, no app configured` thay vì tự đoán `npm`/`pnpm`.
 

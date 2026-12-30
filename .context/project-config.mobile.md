@@ -32,11 +32,13 @@ bundle_id: com.example.app   # đổi theo project
 
 # ── Verify commands ──
 install_command: cargo fetch
-build_command: dx build --release      # dx = dioxus-cli
+build_command: dx build                # dx = dioxus-cli; debug, KHÔNG --release — CHỈ chạy ở Layer Build & Test Gate (1 lần/layer/round), không mỗi task
 test_command: cargo test --workspace
 lint_command: cargo clippy --workspace --all-targets -- -D warnings
 typecheck_command: cargo check --workspace
 fmt_command: cargo fmt --all --check
+layer_test_command: null               # tuỳ chọn: test chạy trên bản build; null = test tay theo Acceptance Criteria
+max_fix_rounds: 3                      # tối đa vòng sửa→build→test lại mỗi layer; quá → BLOCKED + báo user
 migration_command: null
 
 # ── Database (nếu app cần local store) ──
@@ -50,12 +52,16 @@ worktree_teardown_cmd: null
 
 ## Check commands (chạy trước khi báo xong)
 
-Thứ tự chuẩn cho mobile:
-1. `cargo fmt --all --check`
-2. `cargo clippy --workspace --all-targets -- -D warnings`
-3. `cargo check --workspace` (typecheck nhanh)
-4. `cargo test --workspace`
-5. `dx build --release` (bundle — chỉ chạy khi toolchain platform sẵn sàng)
+Build bundle mobile nặng nên chia tầng, không build mỗi task:
+
+**Mỗi task (theo crate đã sửa):**
+1. `cargo fmt`
+2. `cargo clippy -p <crate> --all-targets -- -D warnings` (đã gồm check, không chạy thêm `cargo check`)
+3. `cargo nextest run -p <crate>`
+
+**Merge verify (1 lần/layer, tĩnh):** `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`.
+
+**Layer Build & Test Gate (1 lần/round, dispatcher):** `dx build` (debug, khi toolchain platform sẵn sàng) → test cả layer trên bản build đó → log bug → sửa hết → build lại 1 lần. `dx bundle --release` chỉ ở CI/release.
 
 > iOS chỉ build được trên **macOS** + Xcode. CI iOS tách runner `macos-latest`.
 

@@ -31,7 +31,9 @@ test_command: null
 install_command: null
 lint_command: null          # generic alias if web/api split does not apply
 typecheck_command: null     # generic alias if web/api split does not apply
-build_command: null
+build_command: null        # ⚠️ build bundle (debug, KHÔNG --release) — CHỈ chạy ở Layer Build & Test Gate: 1 lần/layer/round, không mỗi task
+layer_test_command: null   # tuỳ chọn: test chạy trên bản build; null = test tay theo Acceptance Criteria
+max_fix_rounds: 3          # tối đa vòng sửa→build→test lại mỗi layer; quá → BLOCKED + báo user
 migration_command: null     # only used when db_tool != none and migration_required: true
 
 # ── Database ──

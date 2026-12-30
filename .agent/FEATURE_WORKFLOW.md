@@ -188,6 +188,9 @@ Monorepo: filter theo package bị đụng bằng package manager đã cấu hì
 Nếu chưa cấu hình package manager/test command hoặc chưa có `apps/`, API/web/test → **skip, no app configured**,
 không fail workflow và không tự hardcode lệnh.
 
+### Layer Build & Test Gate (build 1 lần/layer)
+Build bundle mobile nặng: **không build mỗi task** (builder/reviewer chỉ kiểm tĩnh theo crate). Hết layer (phase với change hậu-build) dispatcher chạy gate ở `.agent/loop.md` ` Layer Build & Test Gate: build 1 lần → test mọi task của layer trên bản build đó → ghi bug `.context/bugs/…` → sửa hết → build lại 1 lần → test lại chỗ bug. Mỗi vòng đúng 1 build; tối đa `max_fix_rounds` (mặc định 3), quá thì BLOCKED + báo user.
+
 ### Reviewer level (risk-based)
 - Reviewer tự chọn `FAST` / `NORMAL` / `STRICT`; mặc định `NORMAL`.
 - `FAST` chỉ dùng khi scope rất hẹp, không shared/API/auth/tenant/schema, Builder đã test PASS.
@@ -214,6 +217,6 @@ không fail workflow và không tự hardcode lệnh.
 ## 8. Human checkpoints
 
 1. **Trước khi code** feature lớn → duyệt phase/task plan.
-2. **Hết mỗi phase/layer** → tóm tắt (task done, test, bảng `task | level | verdict | verify`, và dòng `phase review: <đã chạy | skipped (<lý do>)>`) → chờ user.
+2. **Hết mỗi phase/layer** → tóm tắt (task done, test, bảng `task | level | verdict | verify`, dòng `phase review: <đã chạy | skipped (<lý do>)>`, và dòng `layer gate: round <R>, <n> bug đã sửa | N/A (<lý do>)`) → chờ user.
 3. **Trước deploy** → chờ user approve production.
 4. **Khi bị block** (≥3 retry / không reproduce / nghi ngờ kiến trúc) → dừng, báo user.

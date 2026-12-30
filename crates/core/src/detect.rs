@@ -191,8 +191,9 @@ fn detect_rust(root: &Path) -> Option<Profile> {
             test: Some("cargo test".into()),
             lint: Some("cargo clippy --all-targets -- -D warnings".into()),
             typecheck: Some("cargo check".into()),
-            // dx = dioxus CLI; build bundle cho mobile/desktop
-            build: Some("dx build --release".into()),
+            // dx = dioxus CLI; bản debug, chỉ chạy ở Layer Build & Test Gate
+            // (1 lần/layer) — KHÔNG --release (release để CI).
+            build: Some("dx build".into()),
         }
     } else {
         Commands {

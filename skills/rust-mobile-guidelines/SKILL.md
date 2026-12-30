@@ -120,11 +120,18 @@ dx bundle --platform ios           # ra .ipa (cần signing)
 ## 9. Verify commands (đưa vào project-config)
 
 ```
+# Mỗi task (theo crate đã sửa)
+cargo fmt
+cargo clippy -p <crate> --all-targets -- -D warnings   # đã gồm check
+cargo nextest run -p <crate>
+
+# Merge verify (1 lần/layer, tĩnh)
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo check --workspace                 # typecheck nhanh
 cargo test --workspace
-dx build --release                      # build bundle (platform mặc định)
+
+# Layer Build & Test Gate (1 lần/round, dispatcher) — build bundle nặng, KHÔNG chạy mỗi task
+dx build                                # debug, platform đang test; --release để CI
 ```
 
 ## 10. Pitfalls

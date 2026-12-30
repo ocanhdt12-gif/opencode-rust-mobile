@@ -66,6 +66,8 @@ Quy tắc bắt buộc:
   Nếu project chưa cấu hình stack/app code → hỏi hoặc ghi `skip, no app configured`.
   **Phạm vi:** chạy test/lint/typecheck của phần đã sửa (lọc theo file/pattern nếu runner hỗ trợ); không chạy lại lệnh đã PASS khi code chưa đổi.
   Full suite + build toàn repo: dispatcher chạy 1 lần ở bước merge — trừ khi task đổi shared code/API contract/schema/config build thì tự chạy full 1 lần trước khi bàn giao reviewer.
+- **KHÔNG build bundle trong task** (`dx build`, `dx bundle`, `dx serve`, `cargo build`, `--release`, `build_command`): chỉ chạy ở **Layer Build & Test Gate** (`.agent/loop.md`), dispatcher build 1 lần/layer. Logic nghiệp vụ đặt ở crate không-UI để test chạy trên máy host (`cargo nextest run -p <crate>`) mà không cần compile Android/iOS.
+- **Mode fix từ Layer Gate:** dispatcher giao file `.context/bugs/layer-<N>-round-<R>.md` (hoặc bản phase của change). Sửa TẤT CẢ bug `open` trong log theo luật trên (test tái hiện → sửa → clippy/nextest theo crate), cập nhật Trạng thái = `fixed` + file đã sửa. KHÔNG build — dispatcher build 1 lần cho cả vòng sửa.
 - **Việc ngoài task:** thấy việc đáng làm khác → liệt kê ở mục `Ngoài scope` cuối completion report, KHÔNG làm.
 - **Nhận FAIL từ reviewer:** tự kiểm từng finding với code/test thật. Finding đúng → sửa tối thiểu. Finding sai/không áp dụng → phản biện ngắn kèm bằng chứng (file:line hoặc output lệnh) trong report vòng sau, KHÔNG sửa mù cho xong; không tự kiểm được → làm theo reviewer. Suy xét độc lập, không tự nhận lỗi chỉ vì bị chê.
   Báo cáo vòng sau liệt kê **mỗi finding một dòng**: `sửa @file:line` hoặc `phản biện: <bằng chứng>` — reviewer vòng R≥2 chỉ kiểm theo danh sách này (code chưa commit nên không tách được diff của riêng vòng sửa).

@@ -115,6 +115,25 @@ fn rust_cargo_project_detected() {
 }
 
 #[test]
+fn dioxus_project_build_is_debug_not_release() {
+    let root = tmpdir("dioxus");
+    write(
+        &root,
+        "Cargo.toml",
+        "[package]\nname=\"x\"\nversion=\"0.1.0\"\n",
+    );
+    write(&root, "Dioxus.toml", "[application]\nname = \"x\"\n");
+    fs::create_dir_all(root.join("src")).unwrap();
+
+    let p = detect::detect(&root);
+    // Build bundle chỉ chạy ở Layer Build & Test Gate và là bản debug.
+    assert_eq!(p.commands.build.as_deref(), Some("dx build"));
+    assert_eq!(p.commands.typecheck.as_deref(), Some("cargo check"));
+
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
 fn rust_workspace_crates_listed() {
     let root = tmpdir("rustws");
     write(
